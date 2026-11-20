@@ -1,7 +1,7 @@
 // Build-side entry. Renders one address to static HTML; no page code ships to the browser.
 import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { about, experiences, projects } from 'virtual:content';
+import { about, desk, experiences, projects } from 'virtual:content';
 import { Experience, ExperiencePage } from './pages/Experience';
 import { Home } from './pages/Home';
 import { Layout } from './pages/Layout';
@@ -26,7 +26,7 @@ function match(address: string): Page {
     return {
       title: `${NAME} · Data scientist and developer`,
       description: about.summary,
-      body: <Home content={{ about, projects, experiences }} portrait={about.portrait} />,
+      body: <Home content={{ about, projects, experiences }} portrait={about.portrait} desk={desk} />,
     };
   }
   if (address === '/projects') {

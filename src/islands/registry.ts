@@ -6,4 +6,5 @@ export const islands: Record<string, () => Promise<Island>> = {
   feedback: () => import('./FeedbackIsland'),
   chart: () => import('./ChartIsland'),
   'admin-feedback': () => import('./AdminFeedback'),
+  desk: () => import('./desk/DeskIsland'),
 };

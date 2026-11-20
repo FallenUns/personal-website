@@ -1,3 +1,4 @@
+import { DeskStill, type DeskStills } from '../components/DeskStill';
 import { CONTACT } from '../components/Footer';
 import { Picture } from '../components/Picture';
 import { ProjectCard } from '../components/ProjectCard';
@@ -6,13 +7,24 @@ import { SectionIndex } from '../components/SectionIndex';
 import { Timeline } from '../components/Timeline';
 import type { Content, Picture as PictureData } from '../content/types';
 
-export function Home({ content, portrait }: { content: Content; portrait: PictureData }) {
+/** The 960-wide WebP of a project's cover, shown on one of the desk's screens. */
+const screenshot = (content: Content, slug: string) =>
+  content.projects
+    .find((p) => p.slug === slug)
+    ?.cover?.webp?.split(', ')
+    .find((s) => s.endsWith(' 960w'))
+    ?.split(' ')[0];
+
+export function Home({ content, portrait, desk }: { content: Content; portrait: PictureData; desk: DeskStills }) {
   const featured = content.projects.filter((p) => p.featured);
+  // The desk shows once its stills exist, or in development so capture mode can draw them.
+  const hasDesk = !!(desk.light && desk.dark) || import.meta.env.DEV;
   return (
     <>
-      <section className="hero" data-light>
-        <p className="eyebrow">Data scientist · Developer · Melbourne</p>
-        <h1 className="display hero-title">
+      <section className={hasDesk ? 'hero hero-desk' : 'hero'} data-light>
+        <div className="hero-text">
+          <p className="eyebrow">Data scientist · Developer · Melbourne</p>
+          <h1 className="display hero-title">
           Patrick
           <br />
           Adrianus
@@ -28,7 +40,17 @@ export function Home({ content, portrait }: { content: Content; portrait: Pictur
             Resume (PDF)
           </a>
         </p>
-        {/* Release 2 puts the desk here. */}
+        </div>
+        {hasDesk && (
+          <DeskStill
+            stills={desk}
+            screens={{
+              monitor: screenshot(content, 'co2-gdp-explorer'),
+              laptop: screenshot(content, 'interactive-portfolio'),
+              ipad: screenshot(content, 'cliniwatch'),
+            }}
+          />
+        )}
         <div className="horizon" aria-hidden="true" />
       </section>
 

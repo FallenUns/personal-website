@@ -5,7 +5,7 @@ text is readable before any JavaScript runs. Interactive parts (chat assistant,
 feedback form, charts, admin page) load their own code only when used.
 
 Design and decisions: [docs/designs/portfolio-rebuild-3d-desk.md](docs/designs/portfolio-rebuild-3d-desk.md).
-This is Release 1 (the text site). Release 2 adds a 3D desk to the home page.
+Release 1 is the text site; Release 2 adds the 3D desk on the home page.
 
 ## Run
 
@@ -96,6 +96,38 @@ Experience entries live in `content/experience/` (`role`, `company`, `start`
 and `end` as `YYYY-MM`, `location`, `summary`). `content/about.md` holds the
 about text. The chat assistant reads all of it.
 
+## The desk
+
+The home page's hero shows the owner's desk. It is drawn in code
+(`src/islands/desk/DeskScene.ts`, plain three.js) from reference photos kept
+out of git in `media/desk/`.
+
+- Every visitor first gets a **still**: a saved picture of the scene per theme
+  (`media/desk-stills/`) with six hotspots that are real links and buttons
+  (`src/components/DeskStill.tsx`).
+- The live scene loads over it only when the device has WebGL2, has not asked
+  for reduced motion and is not saving data (`gates.ts`). It then times its
+  own frames for 1.5 seconds (`probe.ts`); under 30 per second it removes
+  itself and the still stays.
+- The hotspots stay on top of the canvas as the controls, so keyboard and
+  screen-reader use is the same with or without 3D.
+
+**Add or move an object**
+
+1. Edit the shapes in `DeskScene.ts`. For an interactive object, add a row to
+   `src/islands/desk/objects.ts` and wrap its shapes in `lift('<id>')`.
+2. Re-save the stills (next section) and copy the new hotspot numbers from
+   `.cache/desk-report.json` into `objects.ts`.
+
+**Re-save the stills**
+
+With `npm run dev` running, open `http://localhost:5173/?capture=dark` and
+then `?capture=light` in a visible browser tab. Each draws one 1920 by 1080
+frame and the dev server writes `media/desk-stills/desk-<theme>.png` and
+`.cache/desk-report.json` (hotspot positions, draw calls, triangles). The
+tab's title changes to `desk-saved` when done. Keep draw calls at or under 50
+and triangles under 100,000.
+
 ## Limits
 
 `npm run check:limits` blocks a deploy when one is exceeded. Sizes are gzip
@@ -103,12 +135,13 @@ level 9 for JavaScript and file size for media.
 
 | What | Limit | Release 1 build |
 | --- | --- | --- |
-| JavaScript a page loads before interaction | 30 KB | 1.9 KB |
+| JavaScript a page loads before interaction | 30 KB | 2.1 KB |
 | Chat island with its Markdown reader | 150 KB | 110 KB |
 | Fonts | 2 files, 120 KB | 56 KB |
 | Any image file | 200 KB | largest 177 KB |
 | Video | 4 MB | 0.2 MB |
-| Desk scene (Release 2) | 250 KB | not built yet |
+| Desk scene code with three.js | 250 KB | 120 KB |
+| Desk still at 960 wide | 80 KB | 35 KB |
 
 The site before the rebuild loaded about 664 KB of gzip-compressed JavaScript
 on every page and 3 to 6.5 MB per image.

@@ -845,3 +845,167 @@ main {
     navigation: none;
   }
 }
+
+/* ---------- desk (Release 2) ---------- */
+
+/* The box keeps a fixed 16:9 shape, so the still and the scene never move the page. */
+.desk {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+
+.desk-still,
+.desk-still img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.hotspots {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hotspots li {
+  position: absolute;
+}
+
+/* At least 44 pixels each way, centred on the object. */
+.hotspot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: max(100%, 2.75rem);
+  height: max(100%, 2.75rem);
+  padding: 0;
+  border: 0;
+  border-radius: 0.75rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.hotspot span {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - 0.25rem);
+  translate: -50% 0;
+  padding: 0.2rem 0.7rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Mouse and trackpad: the label shows on hover and focus.
+   Touch: six labels would cover a phone-sized desk, so each object gets a dot
+   and one line under the desk says what to tap. Labels stay for screen readers. */
+.desk-hint {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .hotspot span {
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .hotspot::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 0.4rem;
+    height: 0.4rem;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: var(--bg);
+    box-shadow:
+      0 0 0 2px var(--accent),
+      0 0 0 0.35rem color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+
+  .desk-hint {
+    display: block;
+    position: absolute;
+    inset: 100% 0 auto;
+    margin: 0.25rem 0 0;
+    color: var(--muted);
+    font-size: 0.875rem;
+    text-align: center;
+  }
+}
+
+@media (pointer: fine) {
+  .hotspot span {
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  .hotspot:hover span,
+  .hotspot:focus span {
+    opacity: 1;
+  }
+}
+
+.hero-text {
+  display: grid;
+  gap: clamp(1.25rem, 3vw, 2rem);
+}
+
+.hero-desk {
+  /* minmax(0, ...) keeps the column at the screen's width when the desk is drawn wider than it */
+  grid-template-columns: minmax(0, 1fr);
+  padding-bottom: clamp(3rem, 8vw, 6rem);
+}
+
+@media (min-width: 64rem) {
+  .hero-desk {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: center;
+    gap: 2rem;
+  }
+
+  .hero-desk .hero-title {
+    font-size: clamp(3.75rem, 8.6vw, 9.5rem);
+  }
+}
+
+/* The scene's mount point fills the box, so "scrolled into view" means the desk itself. */
+.desk > [data-island] {
+  position: absolute;
+  inset: 0;
+}
+
+.hotspots {
+  position: absolute;
+  inset: 0;
+}
+
+/* Narrow screens: the desk is drawn 35% wider than the column and centred, so
+   its six targets are far enough apart to tap. The frame's empty margins are
+   what gets cut off by the hero's edge. */
+@media (max-width: 63.99rem) {
+  .desk {
+    width: 135%;
+    margin-inline: -17.5%;
+  }
+
+  .desk-hint {
+    padding-inline: 14%;
+  }
+}

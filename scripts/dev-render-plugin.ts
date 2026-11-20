@@ -14,6 +14,26 @@ export function devRender(): Plugin {
     name: 'dev-render',
     apply: 'serve',
     configureServer(server) {
+      // Capture mode (/?capture=dark|light) posts the drawn desk here; see README, 'The desk'.
+      server.middlewares.use('/__capture', (req, res) => {
+        const theme = new URL(req.url ?? '', 'http://x').searchParams.get('theme');
+        if (req.method !== 'POST' || (theme !== 'dark' && theme !== 'light')) {
+          res.statusCode = 400;
+          return res.end();
+        }
+        const chunks: Buffer[] = [];
+        req.on('data', (c: Buffer) => chunks.push(c));
+        req.on('end', () => {
+          const dir = path.join(server.config.root, 'media/desk-stills');
+          fs.mkdirSync(dir, { recursive: true });
+          fs.writeFileSync(path.join(dir, `desk-${theme}.png`), Buffer.concat(chunks));
+          // Hotspot positions and the renderer's counters, for objects.ts and the limits.
+          const report = decodeURIComponent(String(req.headers['x-desk-report'] ?? ''));
+          if (report) fs.writeFileSync(path.join(server.config.root, '.cache/desk-report.json'), report);
+          res.end('saved');
+        });
+      });
+
       server.middlewares.use(async (req, res, next) => {
         const url = (req.url ?? '/').split('?')[0];
         const wantsPage = req.method === 'GET' && (req.headers.accept ?? '').includes('text/html');

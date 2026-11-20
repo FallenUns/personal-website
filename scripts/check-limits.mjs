@@ -13,12 +13,13 @@ export const LIMITS = {
   fonts: 120 * KB,
   fontFiles: 2,
   image: 200 * KB,
+  deskStill: 80 * KB, // the desk picture at 960 wide: the first thing a phone draws
   video: 4 * KB * KB,
 };
 
 const GROUPS = [
   ['chat island', 'src/islands/ChatIsland.tsx', 'chat'],
-  ['desk scene', 'src/islands/desk/DeskIsland.tsx', 'desk'], // absent until Release 2: skipped
+  ['desk scene', 'src/islands/desk/DeskIsland.ts', 'desk'],
 ];
 
 const walk = (dir) =>
@@ -73,6 +74,7 @@ export function check(dist) {
   for (const f of files) {
     const size = fs.statSync(f).size;
     if (/\.(png|jpe?g|webp|avif|gif|svg)$/i.test(f) && size > LIMITS.image) measure(`image ${rel(f)}`, size, LIMITS.image);
+    if (/desk-stills-.*\.960\./.test(f)) measure(`desk still ${rel(f)}`, size, LIMITS.deskStill);
     if (/\.mp4$/i.test(f) && size > LIMITS.video) measure(`video ${rel(f)}`, size, LIMITS.video);
   }
   return { failures, report };

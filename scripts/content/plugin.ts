@@ -4,7 +4,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Plugin } from 'vite';
-import { compileAll, toKnowledge } from './compile';
+import type { MediaManifest } from '../../src/content/types';
+import { compileAll, resolveImage, toKnowledge } from './compile';
 
 const IDS = ['virtual:content', 'virtual:knowledge'];
 
@@ -13,7 +14,13 @@ export function content(): Plugin {
   const load = () => {
     const manifestFile = path.join(root, '.cache/media.json');
     if (!fs.existsSync(manifestFile)) throw new Error('.cache/media.json is missing. Run "npm run media" first.');
-    return compileAll(path.join(root, 'content'), JSON.parse(fs.readFileSync(manifestFile, 'utf8')));
+    const manifest: MediaManifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
+    // Saved pictures of the 3D desk, one per theme. Absent until capture mode has been run.
+    const still = (theme: string) => {
+      const key = `desk-stills/desk-${theme}.png`;
+      return manifest[key] ? resolveImage(key, manifest, key) : undefined;
+    };
+    return { ...compileAll(path.join(root, 'content'), manifest), desk: { light: still('light'), dark: still('dark') } };
   };
   return {
     name: 'content',
@@ -26,7 +33,7 @@ export function content(): Plugin {
     load(id) {
       if (id === '\0virtual:content') {
         const c = load();
-        return `export const about = ${JSON.stringify(c.about)};\nexport const projects = ${JSON.stringify(c.projects)};\nexport const experiences = ${JSON.stringify(c.experiences)};`;
+        return `export const about = ${JSON.stringify(c.about)};\nexport const projects = ${JSON.stringify(c.projects)};\nexport const experiences = ${JSON.stringify(c.experiences)};\nexport const desk = ${JSON.stringify(c.desk)};`;
       }
       if (id === '\0virtual:knowledge') return `export default ${JSON.stringify(toKnowledge(load()))};`;
     },

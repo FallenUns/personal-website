@@ -1,12 +1,18 @@
 // The only script every page loads. Everything interactive beyond this is an
 // island whose code loads when its trigger fires.
 import './index.css';
+import { canRun3D, readDeskEnv } from './islands/desk/gates';
 import { islands } from './islands/registry';
 import { getTheme, setTheme } from './theme';
 
+// The navigation's theme button and the desk's lamp do the same thing.
+for (const el of document.querySelectorAll('[data-theme-toggle], [data-desk-action="theme"]')) {
+  el.addEventListener('click', () => setTheme(getTheme() === 'dark' ? 'light' : 'dark'));
+}
+// The desk's duck presses the chat button.
 document
-  .querySelector('[data-theme-toggle]')
-  ?.addEventListener('click', () => setTheme(getTheme() === 'dark' ? 'light' : 'dark'));
+  .querySelector('[data-desk-action="chat"]')
+  ?.addEventListener('click', () => document.querySelector<HTMLElement>('[data-island="chat"] button')?.click());
 
 // Effect 4: a highlight follows the pointer. Mouse and trackpad only.
 if (matchMedia('(pointer: fine) and (prefers-reduced-motion: no-preference)').matches) {
@@ -41,7 +47,7 @@ const visible = new IntersectionObserver(
     for (const entry of entries) {
       if (!entry.isIntersecting) continue;
       visible.unobserve(entry.target);
-      load(entry.target as HTMLElement, false);
+      idle(() => load(entry.target as HTMLElement, false));
     }
   },
   { rootMargin: '200px' },
@@ -49,6 +55,8 @@ const visible = new IntersectionObserver(
 
 for (const el of document.querySelectorAll<HTMLElement>('[data-island]')) {
   const trigger = el.dataset.trigger;
+  // No 3D graphics, reduced motion or data saving: the still stays and no 3D code downloads.
+  if (el.dataset.island === 'desk' && !canRun3D(readDeskEnv())) continue;
   if (trigger === 'now') load(el, false);
   else if (trigger === 'idle') idle(() => load(el, false));
   else if (trigger === 'visible') visible.observe(el);

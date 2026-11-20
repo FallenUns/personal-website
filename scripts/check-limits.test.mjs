@@ -33,10 +33,16 @@ function fakeDist({ entry = 1000, shared = 1000, chat = 1000, image = 1000, font
 
 const KB = 1024;
 
-it('passes a build under every limit and skips the absent desk', () => {
+it('passes a build under every limit and skips a group that is not in the build', () => {
   const { failures, report } = check(fakeDist());
   expect(failures).toEqual([]);
   expect(report.join('\n')).toContain('skip desk scene');
+});
+
+it('fails on a desk still over 80 KB at 960 wide', () => {
+  const dist = fakeDist();
+  fs.writeFileSync(path.join(dist, 'm/desk-stills-desk-dark.960.abcd.webp'), crypto.randomBytes(81 * KB));
+  expect(check(dist).failures[0]).toMatch(/desk still/);
 });
 
 it.each([
