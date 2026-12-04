@@ -1,7 +1,7 @@
 # Portfolio Rebuild: Fast Text-First Site With a 3D Desk
 
 *   **Author:** FallenUns
-*   **Status:** In Review (revision 2, after the five-stage review of 2026-11-19)
+*   **Status:** Built (revision 3: updated 2026-12-04 to match what Release 1 and Release 2 shipped on the `rebuild` branch)
 *   **Date:** 2026-11-19
 
 --------------------------------------------------------------------------------
@@ -25,6 +25,26 @@ rule** in the rest of the document.
 Visuals come from the owner's photos, screenshots and video. The one
 exception, accepted by the owner, is the desk itself: shapes and flat colours
 drawn in code, and saved pictures of that model.
+
+## Changes made during the build
+
+Where the sections below still describe the plan, this list is what shipped.
+
+*   **Tailwind removed.** No file used its classes; the site has one
+    hand-written stylesheet (`src/index.css`) and one small stylesheet per
+    island.
+*   **Two content fields added.** `coverAlt` (required with `cover`) so
+    covers have descriptions, and `portrait` in `content/about.md`.
+*   **A fourth chat notice.** Besides the budget and offline notices, rate
+    limits and server errors show their own text.
+*   **Images stop at 1440 pixels wide**, not 1600, to stay under 200 KB.
+*   **Lighthouse runs through `npx` in CI** and is not an installed package.
+*   **The duplicate-slug rule was dropped**: slugs come from file names, so
+    two entries cannot share one.
+*   **The desk uses plain three.js**, not react-three-fiber and drei. See
+    [The desk](#the-desk-release-2). The owner has not yet confirmed this.
+*   **Touch screens get dots and a hint line**, not always-visible labels.
+*   **The desk scene is two files**, not one per object.
 
 ## The Problem
 
@@ -177,7 +197,7 @@ Each goal has a check in [Non-Functional Requirements](#non-functional-requireme
 | Question | Choice | Date |
 | --- | --- | --- |
 | Tooling for building pages | Vite and React, each page written to an HTML file at build time | 2026-11-18 |
-| What draws the desk | react-three-fiber with drei | 2026-11-18 |
+| What draws the desk | react-three-fiber with drei. **Changed during the build to plain three.js**: see [The desk](#the-desk-release-2); awaiting the owner's confirmation | 2026-11-18, changed 2026-11-20 |
 | Where content lives | One Markdown file per entry with front matter | 2026-11-18 |
 | Motion on text pages | Browser features only (CSS, View Transitions) | 2026-11-18 |
 | Order of release | Text site first, desk as a later release | 2026-11-19 |
@@ -444,9 +464,23 @@ pouch, medication, bags, shelves.
 `src/islands/desk/objects.ts` holds this table as data. The still and the
 scene both read it.
 
+**Library.** The scene is plain three.js with named imports
+(`src/islands/desk/DeskScene.ts`, `DeskIsland.ts`). The first build used
+react-three-fiber as chosen; it measured 281 KB against the 250 KB limit,
+because that library imports all of three.js and adds a second React
+renderer. The same scene on plain three.js is 120 KB. Keeping
+react-three-fiber would need the limit raised to about 290 KB.
+
+**Controls.** The still's six hotspots stay on top of the canvas as the
+real links and buttons. The scene does no pointer picking of its own: it
+listens to the hotspots and raises the matching object. Keyboard and
+screen-reader use is therefore identical with and without 3D.
+
 **Stills.** The scene has a capture mode (`/?capture=dark`,
 `/?capture=light`, development only) that draws one frame at 1920 by 1080
-and saves it. The two pictures are committed to `media/desk-stills/`. The
+and posts it to the dev server, which writes it to `media/desk-stills/`
+and writes hotspot positions and the renderer's counters to
+`.cache/desk-report.json`. The two pictures are committed. The
 home page's HTML shows the still for the current theme with `<a>` and
 `<button>` hotspots placed from the table. Until the scene exists the hero
 is headline text only.
@@ -457,23 +491,27 @@ gates: a WebGL2 context can be created; `prefers-reduced-motion` is not
 loads. Otherwise the scene code loads and fades in over the still.
 
 **Frame-rate probe.** During the 1.5 second fade-in the scene draws
-continuously while the camera drifts 5 degrees. `probe.ts` counts frames. An
+continuously while the camera drifts 5 degrees. Timing starts after three
+warm-up frames, which compile shaders. `probe.ts` counts frames. An
 average under 30 per second removes the canvas and leaves the still. At 30
 or above the scene switches to drawing only on change
 (`frameloop="demand"`). The result is not stored; each visit measures again.
 
 **Settings by device.** `pointer: coarse` devices: resolution cap 1.5, no
-shadows. Others: resolution cap 2, soft shadows.
+shadows, a dot on each object and one hint line under the desk (six text
+labels covered a phone-sized desk). Others: resolution cap 2, soft shadows,
+labels on hover and focus. Below 64rem wide the desk is drawn 35% wider
+than its column so the six targets do not overlap.
 
 **Limits.** Scene code with the 3D library: 250 KB gzip (checked by
-`check-limits`). At most 50 draw calls and 100,000 triangles, read from the
-renderer's own counters in development (checked by hand). Textures: 1.5 MB
-total.
+`check-limits`; built: 120 KB). At most 50 draw calls and 100,000
+triangles, read from the renderer's own counters in capture mode (built:
+45 and 4,292). Textures: 1.5 MB total.
 
-**Trial gate.** The desk surface and monitor are built first and run on the
-owner's phone. Release 2 proceeds only if the probe passes there and the
-scene code is under its limit. If it fails, Release 2 ships the stills and
-hotspots without the live scene on phones.
+**Trial gate.** Still open: the scene has run in headless Chrome at desktop
+and phone sizes with touch emulation, not on the owner's phone. A phone
+that fails the probe keeps the still and its hotspots without any change to
+the code, so the gate decides only whether phones see the live scene.
 
 ### Visual direction
 
@@ -494,7 +532,7 @@ hotspots without the live scene on phones.
 | 2 | Featured project cards stack while scrolling | CSS `position: sticky` | 1 | yes |
 | 3 | A project's cover grows from its card to the top of its page | View Transition name per slug | 1 | yes |
 | 4 | A radial highlight follows the pointer over the hero headline and cards | two CSS variables set by `src/client.ts` | 1 | no |
-| 5 | A desk object rises 2 cm and shows its label on hover or focus | scene code | 2 | labels always shown |
+| 5 | A desk object rises 2 cm and shows its label on hover or focus | hotspot events drive the scene | 2 | dots and one hint line |
 
 All five sit inside `@media (prefers-reduced-motion: no-preference)`.
 
@@ -614,9 +652,10 @@ choice of the 3D desk, and their reasons are the drafter's.
 
 ### I: Plain three.js
 
-*   **Reason for rejection**: Saves 50 to 80 KB but requires hand-written
-    labels and pointer handling, which drei supplies; the 250 KB limit holds
-    either way.
+*   **Disposition**: Adopted during the build. The estimate that the limit
+    "holds either way" was wrong: react-three-fiber measured 281 KB. Labels
+    and pointer handling turned out to need no 3D code, because the HTML
+    hotspots do both.
 
 ### J: ogl
 
@@ -679,7 +718,7 @@ Sizes are gzip level 9.
 | Requirement | Limit | Checked by |
 | --- | --- | --- |
 | JavaScript a page loads before interaction | 30 KB | `check-limits`, blocks deploy |
-| Desk scene code with 3D library | 250 KB | `check-limits`, blocks deploy (Release 2) |
+| Desk scene code with 3D library | 250 KB | `check-limits`, blocks deploy |
 | Chat island with its Markdown reader | 150 KB | `check-limits`, blocks deploy |
 | Fonts | 2 files, 120 KB total | `check-limits`, blocks deploy |
 | Any image file | 200 KB | `check-limits`, blocks deploy |
@@ -907,31 +946,34 @@ Files deleted:
 
 ### Release 2: the desk
 
+As built.
+
 | File | Action | Change |
 | --- | --- | --- |
-| `src/islands/desk/objects.ts` | Create | The object table as data: id, label, `{ href }` or `{ action: 'theme' \| 'chat' }`, hotspot rectangle in percent, 3D position |
-| `src/islands/desk/gates.ts` | Create | `canRun3D(env)` returning true or false from the three gates |
+| `src/islands/desk/objects.ts` | Create | The object table as data: id, label, `{ href }` or `{ action: 'theme' \| 'chat' }`, bounding box, hotspot rectangle in percent; the camera |
+| `src/islands/desk/gates.ts` | Create | `canRun3D(env)` and `readDeskEnv()` |
 | `src/islands/desk/probe.ts` | Create | `decide(frameTimes)` returning `keep` or `still` |
-| `src/islands/desk/desk.test.ts` | Create | Each gate; averages of 29 and 31 frames per second |
-| `src/islands/desk/DeskIsland.tsx` | Create | Canvas, camera, lighting per theme (listens to `onThemeChange`), probe, switch to drawing on change, removal on context loss, capture mode |
-| `src/islands/desk/DeskObject.tsx` | Create | Hover and focus rise, label, click runs the object's link or action |
-| `src/islands/desk/objects/Surface.tsx`, `Chair.tsx`, `Monitor.tsx`, `MacBook.tsx`, `IPad.tsx`, `Camera.tsx`, `Lamp.tsx`, `Duck.tsx`, `Keyboard.tsx`, `Mouse.tsx`, `Coaster.tsx`, `Charger.tsx`, `Headphones.tsx`, `Plant.tsx`, `Figure.tsx` | Create | One component each, from basic shapes and flat colours; the monitor and MacBook screens show project screenshots from `media/` |
-| `src/components/DeskStill.tsx` | Create | The still for each theme with hotspots from the table; buttons are wired by `src/client.ts` |
+| `src/islands/desk/desk.test.ts` | Create | Each gate; 29 and 31 frames per second; every object has a hotspot inside the frame |
+| `src/islands/desk/DeskScene.ts` | Create | `buildDesk()`: every shape, the lights per theme, one group per interactive object. One file in place of the fifteen planned: each object is 2 to 6 lines |
+| `src/islands/desk/DeskIsland.ts` | Create | Renderer, camera, probe with warm-up, drawing on change, hotspot listeners, removal on context loss, capture mode |
+| `src/islands/desk/desk.css` | Create | Canvas fade-in, still fade-out, capture mode |
+| `src/components/DeskStill.tsx` | Create | The still for each theme with hotspots from the table, and the touch hint |
 | `media/desk-stills/desk-dark.png`, `desk-light.png` | Create | Saved from capture mode |
-| `src/pages/Home.tsx` | Modify | The hero holds `DeskStill` and the desk island placeholder in a box with a fixed 16:9 ratio |
-| `src/client.ts` | Modify | Run the gates before loading the desk island; wire the still's buttons |
+| `scripts/content/plugin.ts`, `src/vite-env.d.ts`, `src/entry-server.tsx` | Modify | `virtual:content` exports the stills when they exist |
+| `scripts/dev-render-plugin.ts` | Modify | `/__capture` endpoint that saves a still and the report (development only) |
+| `src/pages/Home.tsx` | Modify | The hero holds the text and the desk box; screens show three project covers |
+| `src/client.ts` | Modify | Gates before loading the desk island; lamp and duck buttons |
 | `src/islands/registry.ts` | Modify | Add `desk` |
-| `scripts/check-limits.mjs` | Modify | Add the still limit; the desk group now has a manifest entry and is checked |
+| `src/index.css` | Modify | Desk box, hotspots, labels and dots, hero layout |
+| `scripts/check-limits.mjs`, `check-limits.test.mjs` | Modify | Desk code and the 960-wide stills are measured |
+| `package.json` | Modify | `@react-three/fiber` and `@react-three/drei` removed; `three` stays |
 | `README.md` | Modify | Desk section: how to add an object, how to re-save the stills |
-
-Order: `Surface` and `Monitor` first, then the trial gate on the owner's
-phone, then the remaining objects, then the stills.
 
 #### Release 2 checks
 
 *   Release 1 checks still pass.
 *   Owner's phone: the probe keeps the scene, or the still remains and its
-    six hotspots work.
+    six hotspots work. **Not done yet.**
 *   Desktop: each of the six objects shows its label on hover and on
     keyboard focus and performs its link or action.
 *   Reduced motion, data saving, and WebGL disabled: no desk code is
